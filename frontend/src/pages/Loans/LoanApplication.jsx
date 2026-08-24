@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Key, ShieldCheck, Sparkles, AlertCircle, History, CreditCard, Calendar } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Key, ShieldCheck, Sparkles, AlertCircle, History, CreditCard, Calendar, Calculator } from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import Stepper from '@/components/forms/Stepper'
 import FileUpload from '@/components/forms/FileUpload'
@@ -28,6 +28,8 @@ const STEPS = [
   'Documents',
   'Review',
 ]
+
+const PRESET_AMOUNTS = [15000, 30000, 50000, 100000, 200000, 500000]
 
 export default function LoanApplication() {
   const navigate = useNavigate()
@@ -187,41 +189,153 @@ export default function LoanApplication() {
 
               {/* Step 1: Amount & Tenure */}
               {step === 1 && (
-                <div className="space-y-5">
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <Label className="text-base font-semibold">Requested Loan Amount</Label>
-                      <span className="font-mono text-lg font-bold text-primary">{formatCurrency(values.amount)}</span>
+                <div className="space-y-6">
+                  {/* Desired Amount Direct Input */}
+                  <div className="space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <Label htmlFor="desiredAmount" className="text-base font-semibold text-foreground">
+                        Desired Loan Amount (₹) *
+                      </Label>
+                      <span className="text-xs text-muted-foreground">
+                        Type your desired amount or pick a preset below
+                      </span>
                     </div>
-                    <input
-                      type="range"
-                      min={5000}
-                      max={100000}
-                      step={1000}
-                      {...register('amount', { valueAsNumber: true })}
-                      className="w-full accent-[hsl(258,90%,66%)]"
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>₹5,000</span>
-                      <span>₹50,000</span>
-                      <span>₹1,000,000</span>
+
+                    <div className="relative">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-base font-bold text-primary">
+                        ₹
+                      </div>
+                      <Input
+                        id="desiredAmount"
+                        type="number"
+                        min={1000}
+                        max={1000000}
+                        step={1000}
+                        placeholder="Enter desired amount (e.g. 50000)"
+                        value={values.amount === 0 ? '' : values.amount}
+                        onChange={(e) => {
+                          const val = e.target.value === '' ? 0 : Number(e.target.value)
+                          setValue('amount', val, { shouldValidate: true })
+                        }}
+                        className="pl-9 pr-4 py-6 text-lg font-mono font-bold tracking-wide border-primary/30 focus:border-primary text-foreground bg-background"
+                      />
+                    </div>
+
+                    {/* Quick Amount Presets */}
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-xs text-muted-foreground">Quick Presets:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {PRESET_AMOUNTS.map((preset) => (
+                          <Button
+                            key={preset}
+                            type="button"
+                            size="sm"
+                            variant={Number(values.amount) === preset ? 'aurora' : 'outline'}
+                            onClick={() => setValue('amount', preset, { shouldValidate: true })}
+                            className={`h-8 px-3 rounded-lg text-xs font-medium transition-all ${
+                              Number(values.amount) === preset ? 'shadow-sm' : 'hover:border-primary/50'
+                            }`}
+                          >
+                            {formatCurrency(preset)}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Interactive Slider synced with typed amount */}
+                    <div className="space-y-2 pt-2">
+                      <div className="flex justify-between items-center text-xs text-muted-foreground">
+                        <span>Or drag slider to adjust:</span>
+                        <span className="font-mono font-semibold text-primary">{formatCurrency(Number(values.amount) || 0)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={5000}
+                        max={500000}
+                        step={1000}
+                        value={Math.min(500000, Math.max(5000, Number(values.amount) || 5000))}
+                        onChange={(e) => setValue('amount', Number(e.target.value), { shouldValidate: true })}
+                        className="w-full accent-[hsl(258,90%,66%)] cursor-pointer"
+                      />
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <span>₹5,000</span>
+                        <span>₹1,00,000</span>
+                        <span>₹2,50,000</span>
+                        <span>₹5,00,000</span>
+                      </div>
                     </div>
                   </div>
+
+                  {/* Tenure Selection */}
                   <div className="space-y-2">
                     <Label className="text-base font-semibold">Repayment Tenure (months)</Label>
-                    <Select defaultValue={String(values.tenureMonths)} onValueChange={(v) => setValue('tenureMonths', Number(v))}>
+                    <Select
+                      defaultValue={String(values.tenureMonths)}
+                      value={String(values.tenureMonths)}
+                      onValueChange={(v) => setValue('tenureMonths', Number(v), { shouldValidate: true })}
+                    >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {[3, 6, 12, 18, 24, 36].map((m) => (
+                        {[3, 6, 12, 18, 24, 36, 48, 60].map((m) => (
                           <SelectItem key={m} value={String(m)}>
-                            {m} months
+                            {m} months ({m >= 12 ? `${m / 12} ${m / 12 === 1 ? 'year' : 'years'}` : `${m} mos`})
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {/* Real-time Estimated EMI & Breakdown Calculation */}
+                  {(() => {
+                    const principal = Number(values.amount) || 0
+                    const months = Number(values.tenureMonths) || 12
+                    const annualRate = 12.5 // Indicative interest rate p.a.
+                    const monthlyRate = annualRate / 12 / 100
+                    const estimatedEmi =
+                      principal > 0 && months > 0
+                        ? (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) /
+                          (Math.pow(1 + monthlyRate, months) - 1)
+                        : 0
+                    const totalPayable = estimatedEmi * months
+                    const totalInterest = Math.max(0, totalPayable - principal)
+
+                    return (
+                      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-primary flex items-center gap-1.5">
+                            <Calculator className="h-4 w-4 text-primary" /> Live EMI & Repayment Calculation
+                          </span>
+                          <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border border-primary/20">
+                            ~12.5% p.a. Indicative
+                          </Badge>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center">
+                          <div className="rounded-lg bg-background p-2.5 border border-border">
+                            <p className="text-[11px] text-muted-foreground">Estimated Monthly EMI</p>
+                            <p className="font-display font-bold text-primary text-base mt-0.5">
+                              {formatCurrency(Math.round(estimatedEmi))}
+                              <span className="text-[10px] text-muted-foreground font-normal">/mo</span>
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-background p-2.5 border border-border">
+                            <p className="text-[11px] text-muted-foreground">Total Interest</p>
+                            <p className="font-semibold text-foreground text-sm mt-0.5">
+                              {formatCurrency(Math.round(totalInterest))}
+                            </p>
+                          </div>
+                          <div className="col-span-2 sm:col-span-1 rounded-lg bg-background p-2.5 border border-border">
+                            <p className="text-[11px] text-muted-foreground">Total Payable Amount</p>
+                            <p className="font-semibold text-foreground text-sm mt-0.5">
+                              {formatCurrency(Math.round(totalPayable))}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })()}
                 </div>
               )}
 
