@@ -34,9 +34,12 @@ export default function EmployeeDashboard() {
         title={`Welcome back, ${summary?.name?.split(' ')[0] || ''}`}
         description="Here's where your earned wages and credit health stand today."
         actions={
-          <Button asChild variant="aurora">
+          <Button asChild variant="aurora" className="group relative">
             <Link to={ROUTES.LOAN_APPLICATION}>
               <CreditCard className="h-4 w-4" /> Quick apply
+              <span className="pointer-events-none absolute top-full right-0 mt-2 z-[100] scale-95 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 w-max max-w-[200px] rounded-lg bg-surface-raised border border-border px-2.5 py-1.5 text-xs text-foreground font-normal normal-case shadow-lg backdrop-blur-md whitespace-normal break-words text-right">
+                Apply for a new loan based on your eligible limits
+              </span>
             </Link>
           </Button>
         }
@@ -47,14 +50,15 @@ export default function EmployeeDashboard() {
           Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)
         ) : (
           <>
-            <StatCard label="Current salary" value={formatCurrency(summary.currentSalary)} icon={Wallet} accent="primary" />
-            <StatCard label="Available loan" value={formatCurrency(summary.availableLoan)} icon={CreditCard} accent="accent" />
-            <StatCard label="Loan balance" value={formatCurrency(summary.loanBalance)} icon={PiggyBank} accent="warning" trend={-8} trendLabel="vs last month" />
+            <StatCard label="Current salary" value={formatCurrency(summary.currentSalary)} icon={Wallet} accent="primary" tooltip="Represents your current base monthly salary. This is for display purposes only." />
+            <StatCard label="Available loan" value={formatCurrency(summary.availableLoan)} icon={CreditCard} accent="accent" tooltip="Represents the maximum loan amount you are currently eligible to borrow. This is for display purposes only." />
+            <StatCard label="Loan balance" value={formatCurrency(summary.loanBalance)} icon={PiggyBank} accent="warning" trend={-8} trendLabel="vs last month" tooltip="Represents your outstanding loan balance. This is for display purposes only." />
             <StatCard
               label="Next EMI"
               value={formatDate(summary.nextEmiDate)}
               icon={CalendarClock}
               accent="success"
+              tooltip="Represents the date of your upcoming EMI payment. This is for display purposes only."
             />
           </>
         )}
@@ -96,7 +100,13 @@ export default function EmployeeDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" /> Financial wellness
+                <div className="group relative flex items-center">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-[100] scale-95 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 w-max max-w-[200px] rounded-lg bg-surface-raised border border-border px-2.5 py-1.5 text-xs text-foreground font-normal normal-case shadow-lg backdrop-blur-md whitespace-normal break-words text-center">
+                    Financial Wellness score indicator. Represents your overall financial health check.
+                  </div>
+                </div>
+                Financial wellness
               </CardTitle>
               <CardDescription>Your overall wellness score</CardDescription>
             </CardHeader>
@@ -106,9 +116,15 @@ export default function EmployeeDashboard() {
                 <span className="text-xs text-muted-foreground">out of 100</span>
               </div>
               <Progress value={summary?.financialWellnessScore || 78} />
-              <Button asChild variant="ghost" size="sm" className="mt-4 w-full justify-between">
+              <Button asChild variant="ghost" size="sm" className="group relative mt-4 w-full justify-between">
                 <Link to="/financial-wellness">
-                  View breakdown <ArrowRight className="h-4 w-4" />
+                  View breakdown
+                  <div className="relative flex items-center">
+                    <ArrowRight className="h-4 w-4" />
+                    <div className="pointer-events-none absolute bottom-full right-0 mb-2 z-[100] scale-95 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 w-max max-w-[200px] rounded-lg bg-surface-raised border border-border px-2.5 py-1.5 text-xs text-foreground font-normal normal-case shadow-lg backdrop-blur-md whitespace-normal break-words text-right">
+                      View a detailed breakdown of your financial wellness components
+                    </div>
+                  </div>
                 </Link>
               </Button>
             </CardContent>
