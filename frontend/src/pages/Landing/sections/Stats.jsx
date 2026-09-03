@@ -2,11 +2,12 @@ import ScrollReveal from '@/components/animations/ScrollReveal'
 import AnimatedCounter from '@/components/animations/AnimatedCounter'
 
 const STATS = [
-  { value: 128400, suffix: '+', label: 'Employees onboarded' },
-  { value: 64, suffix: '', label: 'Companies live' },
-  { value: 8.4, prefix: '₹', suffix: 'Cr', decimals: 1, label: 'Disbursed monthly' },
-  { value: 99.98, suffix: '%', decimals: 2, label: 'Platform uptime' },
+  { value: 100, suffix: '%', label: 'Automated AI Risk Engine' },
+  { value: 24, prefix: '< ', suffix: 'h', label: 'Disbursement SLA' },
+  { value: 0, suffix: '', label: 'Manual Paperwork Needed' },
+  { value: 99.9, suffix: '%', decimals: 1, label: 'Platform Uptime' },
 ]
+
 
 export default function Stats() {
   return (

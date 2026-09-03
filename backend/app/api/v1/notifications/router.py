@@ -9,6 +9,7 @@ from app.services.notification_service import NotificationService
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 
+@router.get("", response_model=list[NotificationResponse])
 @router.get("/me", response_model=list[NotificationResponse])
 async def list_my_notifications(current_user: CurrentUser, db: DBSession, unread_only: bool = Query(False)):
     service = NotificationService(db)

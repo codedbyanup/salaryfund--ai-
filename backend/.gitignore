@@ -5,3 +5,7 @@ venv/
 .pytest_cache/
 *.egg-info/
 /data/
+*.db
+*.sqlite
+*.sqlite3
+

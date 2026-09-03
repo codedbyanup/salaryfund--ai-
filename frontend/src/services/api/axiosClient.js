@@ -27,7 +27,13 @@ axiosClient.interceptors.response.use(
     const originalRequest = error.config
     const { refreshToken, login, logout } = useAuthStore.getState()
 
-    if (error.response?.status === 401 && !originalRequest._retry && refreshToken) {
+    const isAuthUrl =
+      originalRequest?.url?.includes('/auth/login') ||
+      originalRequest?.url?.includes('/auth/token/refresh')
+
+    const isDemoToken = refreshToken === 'demo-refresh-token' || refreshToken?.startsWith('demo-')
+
+    if (error.response?.status === 401 && !originalRequest?._retry && refreshToken && !isAuthUrl && !isDemoToken) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           pendingQueue.push({ resolve, reject })
@@ -42,17 +48,23 @@ axiosClient.interceptors.response.use(
 
       try {
         const { data } = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'}/authentication/refresh`,
+          `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'}/auth/token/refresh`,
           { refresh_token: refreshToken }
         )
-        login({ user: useAuthStore.getState().user, accessToken: data.access_token, refreshToken: data.refresh_token })
+        login({
+          user: useAuthStore.getState().user,
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token,
+        })
         processQueue(null, data.access_token)
         originalRequest.headers.Authorization = `Bearer ${data.access_token}`
         return axiosClient(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError, null)
         logout()
-        window.location.href = '/login'
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login'
+        }
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

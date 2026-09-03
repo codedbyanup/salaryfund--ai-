@@ -28,7 +28,7 @@ export default function Hero() {
               className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs font-medium text-muted-foreground"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              Now live for 64 companies across India
+              AI-Powered Earned Wage Access & Credit Platform
             </span>
 
             <h1 data-hero-title className="mt-6 font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-6xl">
@@ -55,17 +55,17 @@ export default function Hero() {
             <Card className="card-shadow">
               <CardContent className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3">
                 {[
-                  { icon: Wallet, label: 'Available now', value: '₹64,000', tone: 'text-primary' },
-                  { icon: TrendingUp, label: 'Career Credit Score™', value: '742', tone: 'text-accent' },
-                  { icon: ShieldCheck, label: 'Financial wellness', value: '78 / 100', tone: 'text-success' },
+                  { icon: Wallet, label: 'Instant Salary Advance', value: 'On-Demand', tone: 'text-primary' },
+                  { icon: TrendingUp, label: 'Career Credit Score™', value: 'AI Scoring', tone: 'text-accent' },
+                  { icon: ShieldCheck, label: 'Financial Wellness', value: 'Real-time Signals', tone: 'text-success' },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-3 rounded-xl bg-secondary/40 p-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-background/60">
-                      <item.icon className={`h-4.5 w-4.5 h-5 w-5 ${item.tone}`} />
+                      <item.icon className={`h-5 w-5 ${item.tone}`} />
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">{item.label}</p>
-                      <p className="font-display text-lg font-semibold">{item.value}</p>
+                      <p className="font-display text-base font-semibold">{item.value}</p>
                     </div>
                   </div>
                 ))}

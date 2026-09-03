@@ -18,6 +18,8 @@ function ChartTooltip({ active, payload, label, valueFormatter }) {
 }
 
 export default function TrendLineChart({ title, description, data, dataKey, xKey = 'month', color = 'hsl(258 90% 66%)', valueFormatter, height = 260 }) {
+  const chartData = Array.isArray(data) ? data : []
+
   return (
     <Card>
       <CardHeader>
@@ -26,7 +28,7 @@ export default function TrendLineChart({ title, description, data, dataKey, xKey
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+          <LineChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
             <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} width={48} />
@@ -38,3 +40,4 @@ export default function TrendLineChart({ title, description, data, dataKey, xKey
     </Card>
   )
 }
+

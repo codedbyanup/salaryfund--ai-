@@ -17,6 +17,7 @@ function AreaTooltip({ active, payload, label, valueFormatter }) {
 }
 
 export default function TrendAreaChart({ title, description, data, dataKey, xKey = 'month', color = 'hsl(199 89% 58%)', valueFormatter, height = 260 }) {
+  const chartData = Array.isArray(data) ? data : []
   const gradientId = `gradient-${dataKey}`
   return (
     <Card>
@@ -26,7 +27,7 @@ export default function TrendAreaChart({ title, description, data, dataKey, xKey
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={height}>
-          <AreaChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+          <AreaChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={color} stopOpacity={0.35} />
@@ -44,4 +45,5 @@ export default function TrendAreaChart({ title, description, data, dataKey, xKey
     </Card>
   )
 }
+
 

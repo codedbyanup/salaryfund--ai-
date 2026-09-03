@@ -85,6 +85,65 @@ class LoanApplicationRepository(BaseRepository[LoanApplication]):
         )
         return result.scalars().all()
 
+    async def list_for_employer(self, employer_id: uuid.UUID):
+        from app.models.organization import Employee
+        from sqlalchemy.orm import selectinload
+        result = await self.db.execute(
+            select(LoanApplication)
+            .join(Employee, LoanApplication.employee_id == Employee.id)
+            .where(Employee.employer_id == employer_id)
+            .options(selectinload(LoanApplication.employee), selectinload(LoanApplication.loan_type))
+            .order_by(LoanApplication.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def list_all_with_details(self):
+        from sqlalchemy.orm import selectinload
+        result = await self.db.execute(
+            select(LoanApplication)
+            .options(selectinload(LoanApplication.employee), selectinload(LoanApplication.loan_type))
+            .order_by(LoanApplication.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def list_pending_for_lender(self):
+        from sqlalchemy.orm import selectinload
+        lender_eligible_statuses = [
+            LoanApplicationStatus.HR_APPROVED,
+            LoanApplicationStatus.PENDING_LENDER_REVIEW,
+            LoanApplicationStatus.FORWARDED_TO_LENDER,
+            LoanApplicationStatus.LENDER_OFFER_CREATED,
+            LoanApplicationStatus.OFFER_SENT,
+            LoanApplicationStatus.PENDING_EMPLOYEE_ACCEPTANCE,
+            LoanApplicationStatus.EMPLOYEE_ACCEPTED,
+            LoanApplicationStatus.OFFER_ACCEPTED,
+            LoanApplicationStatus.PAYROLL_SETUP_PENDING,
+            LoanApplicationStatus.PAYROLL_ACTIVE,
+            LoanApplicationStatus.PAYROLL_SETUP_FAILED,
+            LoanApplicationStatus.READY_FOR_DISBURSEMENT,
+            LoanApplicationStatus.DISBURSED,
+            LoanApplicationStatus.DISBURSEMENT_FAILED,
+            LoanApplicationStatus.APPROVED,
+            LoanApplicationStatus.ACTIVE,
+        ]
+        result = await self.db.execute(
+            select(LoanApplication)
+            .where(LoanApplication.status.in_(lender_eligible_statuses))
+            .options(selectinload(LoanApplication.employee), selectinload(LoanApplication.loan_type))
+            .order_by(LoanApplication.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def get_with_details(self, application_id: uuid.UUID):
+        from sqlalchemy.orm import selectinload
+        result = await self.db.execute(
+            select(LoanApplication)
+            .where(LoanApplication.id == application_id)
+            .options(selectinload(LoanApplication.employee), selectinload(LoanApplication.loan_type))
+        )
+        return result.scalar_one_or_none()
+
+
 
 class LoanRepository(BaseRepository[Loan]):
     def __init__(self, db: AsyncSession):

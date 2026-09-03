@@ -17,7 +17,8 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.core.logging_config import get_logger
-from app.database.session import AsyncSessionLocal
+from app.database.session import AsyncSessionLocal, engine
+from app.database.base import Base
 from app.models.loans import InterestRate, Lender, LoanPolicy, LoanType, LoanTypeCode
 from app.models.organization import Department, Employee, Employer, EmployerStatus, EmploymentStatus
 from app.models.rbac import Permission, Role, User, UserType
@@ -45,6 +46,9 @@ DEFAULT_PASSWORD = "Password@123"
 
 
 async def seed():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
     async with AsyncSessionLocal() as db:
         print("1. Seeding Roles...")
         existing_roles = (await db.execute(select(Role.name))).scalars().all()

@@ -8,4 +8,7 @@ export const employerService = {
   getWellnessAnalytics: () => axiosClient.get('/employers/me/financial-wellness/analytics').then((r) => r.data),
   approveLoan: (loanId, payload) => axiosClient.post(`/employers/me/loans/${loanId}/approve`, payload).then((r) => r.data),
   rejectLoan: (loanId, payload) => axiosClient.post(`/employers/me/loans/${loanId}/reject`, payload).then((r) => r.data),
+  getPendingMandates: () => axiosClient.get('/employers/me/mandates/pending').then((r) => r.data),
+  verifyMandate: (mandateId, payload) => axiosClient.post(`/employers/mandates/${mandateId}/verify`, payload).then((r) => r.data),
+  rejectMandate: (mandateId, payload) => axiosClient.post(`/employers/mandates/${mandateId}/reject`, payload).then((r) => r.data),
 }

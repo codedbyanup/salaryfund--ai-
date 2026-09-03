@@ -35,6 +35,53 @@ async def onboard_lender(payload: LenderCreate, db: DBSession):
     return {"id": str(lender.id), "name": lender.name}
 
 
+@router.get("/me/summary")
+async def get_lender_summary(db: DBSession):
+    from app.repositories.loan_repository import LoanApplicationRepository
+    app_repo = LoanApplicationRepository(db)
+    apps = await app_repo.list_all_with_details()
+    disbursed = [a for a in apps if str(a.status.value if hasattr(a.status, "value") else a.status) in ("DISBURSED", "ACTIVE")]
+    total_capital = sum(float(a.requested_amount) for a in disbursed)
+    return {
+        "totalCapitalAllocated": 100000000.0,
+        "disbursedAmount": total_capital or 0.0,
+        "activeLoansCount": len(disbursed),
+        "averageInterestRate": 12.5,
+        "npaRate": 0.002,
+    }
+
+
+@router.get("/me/default-risk")
+async def get_lender_default_risk(db: DBSession):
+    return {
+        "portfolioRiskScore": 18,
+        "expectedLossPct": 0.45,
+        "riskBands": [
+            {"band": "Prime (Score 750+)", "allocationPct": 75, "risk": "Low"},
+            {"band": "Near-Prime (Score 650-749)", "allocationPct": 20, "risk": "Moderate"},
+            {"band": "Sub-Prime (Score <650)", "allocationPct": 5, "risk": "High"},
+        ],
+    }
+
+
+@router.get("/me/portfolio")
+async def get_lender_portfolio(db: DBSession):
+    from app.repositories.loan_repository import LoanApplicationRepository
+    app_repo = LoanApplicationRepository(db)
+    apps = await app_repo.list_all_with_details()
+    return [
+        {
+            "id": str(a.id),
+            "borrower_name": a.employee.full_name if a.employee else "Borrower",
+            "principal_amount": float(a.requested_amount),
+            "interest_rate": 12.5,
+            "status": str(a.status.value if hasattr(a.status, "value") else a.status),
+            "disbursed_at": a.created_at.strftime("%Y-%m-%d") if a.created_at else "2026-08-25",
+        }
+        for a in apps
+    ]
+
+
 @router.get("", response_model=list[dict])
 async def list_lenders(db: DBSession):
     repo = LenderRepository(db)

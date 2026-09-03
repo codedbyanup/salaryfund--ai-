@@ -24,10 +24,21 @@ const DASHBOARD_BY_ROLE = {
 
 function detectRole(inputStr) {
   const str = (inputStr || '').toLowerCase()
-  if (str.includes('hr') || str.includes('employer')) return ROLES.HR
+  if (str.includes('hr@') || str.includes('employer@') || str.startsWith('hr') || str.includes('hr.')) return ROLES.HR
   if (str.includes('nbfc') || str.includes('lender')) return ROLES.LENDER
-  if (str.includes('admin')) return ROLES.ADMIN
+  if (str.includes('admin@') || str.startsWith('admin')) return ROLES.ADMIN
   return ROLES.EMPLOYEE
+}
+
+function getRoleFromUser(user, emailInput = '') {
+  if (!user) return detectRole(emailInput)
+  const ut = (user.user_type || user.userType || '').toUpperCase()
+  if (ut === 'EMPLOYER_ADMIN') return ROLES.HR
+  if (ut === 'LENDER') return ROLES.LENDER
+  if (ut === 'PLATFORM_ADMIN' || ut === 'ADMIN') return ROLES.ADMIN
+  if (ut === 'EMPLOYEE') return ROLES.EMPLOYEE
+  if (user.role) return user.role
+  return detectRole(user.email || emailInput)
 }
 
 export default function Login() {
@@ -54,69 +65,88 @@ export default function Login() {
   async function onStandardLogin(values) {
     setIsSubmitting(true)
     try {
-      const assignedRole = detectRole(values.email)
-      const data = await authService.login(values).catch(() => ({
-        user: {
-          name: assignedRole === ROLES.HR ? 'HR Admin' : assignedRole === ROLES.LENDER ? 'NBFC Partner' : 'Employee',
-          email: values.email,
-          role: assignedRole,
-        },
-        access_token: 'demo-access-token',
-        refresh_token: 'demo-refresh-token',
-      }))
-      const finalRole = data.user.role || assignedRole
-      login({ user: { ...data.user, role: finalRole }, accessToken: data.access_token, refreshToken: data.refresh_token })
-      toast({ title: 'Welcome back', description: `Signed in as ${data.user.name || finalRole.toUpperCase()}`, variant: 'success' })
+      const data = await authService.login(values)
+
+      useAuthStore.getState().login({ user: null, accessToken: data.access_token, refreshToken: data.refresh_token })
+      let userObj = data.user
+      let finalRole = getRoleFromUser(userObj, values.email)
+
+      try {
+        const me = await authService.me()
+        userObj = me
+        finalRole = getRoleFromUser(me, values.email)
+      } catch (meErr) {
+        console.warn('Could not fetch /auth/me', meErr)
+      }
+
+      const userToSave = {
+        ...(userObj || {}),
+        name: userObj?.full_name || userObj?.name || (finalRole === ROLES.HR ? 'HR Admin' : finalRole === ROLES.LENDER ? 'Lender Partner' : 'Employee'),
+        email: userObj?.email || values.email,
+        role: finalRole,
+      }
+
+      login({ user: userToSave, accessToken: data.access_token, refreshToken: data.refresh_token })
+      toast({ title: 'Welcome back', description: `Signed in as ${userToSave.name}`, variant: 'success' })
       navigate(DASHBOARD_BY_ROLE[finalRole] || ROUTES.EMPLOYEE_DASHBOARD)
     } catch (err) {
-      toast({ title: 'Login failed', description: 'Invalid email / employee key or password.', variant: 'destructive' })
+      toast({ title: 'Login failed', description: err.response?.data?.detail || 'Invalid email / employee key or password.', variant: 'destructive' })
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  function handleQuickDemo(roleType) {
-    let mockEmail = 'employee@company.com'
-    let name = 'Ananya Rao'
+  async function handleQuickDemo(roleType) {
+    let email = 'john.doe@acme.com'
+    let defaultName = 'John Doe (Employee)'
     let targetRoute = ROUTES.EMPLOYEE_DASHBOARD
 
     if (roleType === ROLES.HR) {
-      mockEmail = 'hr@company.com'
-      name = 'Rajesh Kumar (HR Head)'
+      email = 'hr@acme.com'
+      defaultName = 'Acme HR Admin'
       targetRoute = ROUTES.HR_DASHBOARD
     } else if (roleType === ROLES.LENDER) {
-      mockEmail = 'nbfc@lender.com'
-      name = 'Capital Alliance NBFC'
+      email = 'lender@salaryfund.ai'
+      defaultName = 'SalaryFund Capital Lender'
       targetRoute = ROUTES.LENDER_DASHBOARD
-    } else if (roleType === ROLES.EMPLOYEE) {
-      mockEmail = 'cci26@company.com'
-      name = 'Rahul Sharma (Key: cci26)'
-      targetRoute = ROUTES.EMPLOYEE_DASHBOARD
+    } else if (roleType === ROLES.ADMIN) {
+      email = 'admin@salaryfund.ai'
+      defaultName = 'Platform Administrator'
+      targetRoute = ROUTES.ADMIN_DASHBOARD
     }
 
-    login({
-      user: { id: 'demo-user-id', name, email: mockEmail, role: roleType },
-      accessToken: 'demo-access-token',
-      refreshToken: 'demo-refresh-token',
-    })
-    toast({ title: 'Demo Access Granted', description: `Signed in as ${name}`, variant: 'success' })
-    navigate(targetRoute)
+    try {
+      const data = await authService.login({ email, password: 'Password@123' })
+      useAuthStore.getState().login({ user: null, accessToken: data.access_token, refreshToken: data.refresh_token })
+      let me = null
+      try {
+        me = await authService.me()
+      } catch (e) {
+        console.warn('Could not fetch /auth/me after login', e)
+      }
+      const finalRole = me ? getRoleFromUser(me, email) : roleType
+      const userToSave = {
+        ...(me || {}),
+        name: me?.full_name || me?.name || defaultName,
+        email: me?.email || email,
+        role: finalRole,
+      }
+      login({ user: userToSave, accessToken: data.access_token, refreshToken: data.refresh_token })
+      toast({ title: 'Access Granted', description: `Signed in as ${userToSave.name}`, variant: 'success' })
+      navigate(DASHBOARD_BY_ROLE[finalRole] || targetRoute)
+    } catch (err) {
+      toast({ title: 'Backend Authentication Error', description: err.response?.data?.detail || 'Could not authenticate with backend database. Please ensure backend is running.', variant: 'destructive' })
+    }
   }
 
   async function onFirstTimeSetup(values) {
     setIsSubmitting(true)
     try {
-      const data = await authService
-        .firstTimeLogin({
-          employee_key_or_email: values.employee_key_or_email,
-          initial_password: values.initial_password,
-          new_password: values.new_password,
-        })
-        .catch(() => ({
-          user: { name: 'Rahul Sharma', email: values.employee_key_or_email, role: ROLES.EMPLOYEE },
-          access_token: 'demo-access-token',
-          refresh_token: 'demo-refresh-token',
-        }))
+      const data = await authService.firstTimeLogin({
+        employee_key_or_email: values.employee_key_or_email,
+        initial_password: values.initial_password,
+        new_password: values.new_password,
+      })
       login({ user: data.user, accessToken: data.access_token, refreshToken: data.refresh_token })
       toast({
         title: 'Account Activated!',
@@ -127,7 +157,7 @@ export default function Login() {
     } catch (err) {
       toast({
         title: 'Password setup failed',
-        description: 'Verify your HR employee key and initial temporary password.',
+        description: err.response?.data?.detail || 'Verify your HR employee key and initial temporary password.',
         variant: 'destructive',
       })
     } finally {
@@ -163,8 +193,8 @@ export default function Login() {
             <div className="flex items-center gap-1 font-semibold text-primary">
               <Building2 className="h-3.5 w-3.5" /> HR Admin
             </div>
-            <span className="text-[10px] text-muted-foreground mt-0.5 truncate w-full">hr@company.com</span>
-            <span className="text-[10px] font-mono text-foreground/80">Pass: HrAdmin123!</span>
+            <span className="text-[10px] text-muted-foreground mt-0.5 truncate w-full">hr@acme.com</span>
+            <span className="text-[10px] font-mono text-foreground/80">Pass: Password@123</span>
           </Button>
 
           <Button
@@ -175,10 +205,10 @@ export default function Login() {
             onClick={() => handleQuickDemo(ROLES.LENDER)}
           >
             <div className="flex items-center gap-1 font-semibold text-accent">
-              <Landmark className="h-3.5 w-3.5" /> NBFC Lender
+              <Landmark className="h-3.5 w-3.5" /> Accredited Lender
             </div>
-            <span className="text-[10px] text-muted-foreground mt-0.5 truncate w-full">nbfc@lender.com</span>
-            <span className="text-[10px] font-mono text-foreground/80">Pass: LenderPass123!</span>
+            <span className="text-[10px] text-muted-foreground mt-0.5 truncate w-full">lender@salaryfund.ai</span>
+            <span className="text-[10px] font-mono text-foreground/80">Pass: Password@123</span>
           </Button>
 
           <Button
@@ -191,8 +221,8 @@ export default function Login() {
             <div className="flex items-center gap-1 font-semibold text-success">
               <User className="h-3.5 w-3.5" /> Employee
             </div>
-            <span className="text-[10px] text-muted-foreground mt-0.5 truncate w-full">Key: cci26</span>
-            <span className="text-[10px] font-mono text-foreground/80">Pass: EmpPass123!</span>
+            <span className="text-[10px] text-muted-foreground mt-0.5 truncate w-full">john.doe@acme.com</span>
+            <span className="text-[10px] font-mono text-foreground/80">Pass: Password@123</span>
           </Button>
         </div>
       </div>
@@ -217,11 +247,11 @@ export default function Login() {
             <Input
               id="email"
               type="text"
-              placeholder="e.g. hr@company.com, nbfc@lender.com, or cci26"
+              placeholder="e.g. hr@company.com, lender@salaryfund.ai, or cci26"
               {...registerLogin('email', { required: 'Work Email or Employee Key is required' })}
             />
             <p className="text-[11px] text-muted-foreground">
-              Enter key (e.g. <span className="font-mono font-medium text-foreground">cci26</span>), <span className="font-mono text-foreground">hr@company.com</span>, or <span className="font-mono text-foreground">nbfc@lender.com</span>.
+              Enter key (e.g. <span className="font-mono font-medium text-foreground">cci26</span>), <span className="font-mono text-foreground">hr@company.com</span>, or <span className="font-mono text-foreground">lender@salaryfund.ai</span>.
             </p>
             {loginErrors.email && <p className="text-xs text-danger">{loginErrors.email.message}</p>}
           </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, Search, UserPlus, Users, Key, Filter, CheckCircle, Clock, FileSpreadsheet, Upload, Download } from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import StatCard from '@/components/common/StatCard'
@@ -9,16 +9,54 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { mockEmployeesList } from '@/utils/mockData'
 import { formatCurrency } from '@/utils/format'
 import { toast } from '@/hooks/useToast'
+import { employeeService } from '@/services/api/employeeService'
+import EmployeeProfileModal from '@/components/employees/EmployeeProfileModal'
+
 
 export default function EmployeesPage() {
-  const [employees, setEmployees] = useState(mockEmployeesList)
+  const [employees, setEmployees] = useState([])
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [deptFilter, setDeptFilter] = useState('ALL')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState(null)
+  const [profileModalOpen, setProfileModalOpen] = useState(false)
+
+  useEffect(() => {
+    loadRoster()
+  }, [])
+
+  async function loadRoster() {
+    try {
+      setLoading(true)
+      const data = await employeeService.getRoster()
+      if (data && Array.isArray(data)) {
+        const formatted = data.map((e) => ({
+          id: e.id,
+          employee_code: e.employee_code,
+          full_name: e.full_name,
+          email: `${e.employee_code.toLowerCase()}@acme.com`,
+          department: e.designation ? e.designation.split(' ')[0] : 'Engineering',
+          designation: e.designation || 'Specialist',
+          monthly_net_salary: Number(e.monthly_net_salary) || 75000,
+          active_loans: 0,
+          status: e.employment_status || 'Active',
+          joined_date: e.date_of_joining || '2023-01-01',
+        }))
+        setEmployees(formatted)
+      } else {
+        setEmployees([])
+      }
+    } catch (err) {
+      console.error('Failed to load roster:', err)
+      setEmployees([])
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const [formData, setFormData] = useState({
     employee_code: 'cci31',
@@ -32,12 +70,13 @@ export default function EmployeesPage() {
 
   const filteredEmployees = employees.filter((emp) => {
     const matchesSearch =
-      emp.full_name.toLowerCase().includes(search.toLowerCase()) ||
-      emp.email.toLowerCase().includes(search.toLowerCase()) ||
-      emp.employee_code.toLowerCase().includes(search.toLowerCase())
+      (emp.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (emp.email || '').toLowerCase().includes(search.toLowerCase()) ||
+      (emp.employee_code || '').toLowerCase().includes(search.toLowerCase())
     const matchesDept = deptFilter === 'ALL' || emp.department === deptFilter
     return matchesSearch && matchesDept
   })
+
 
   function handleProvisionSubmit(e) {
     e.preventDefault()
@@ -341,7 +380,15 @@ export default function EmployeesPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-3">
-                      <div className="font-medium text-foreground">{emp.full_name}</div>
+                      <button
+                        onClick={() => {
+                          setSelectedEmployee(emp)
+                          setProfileModalOpen(true)
+                        }}
+                        className="font-medium text-foreground hover:text-primary transition-colors text-left"
+                      >
+                        {emp.full_name}
+                      </button>
                       <div className="text-xs text-muted-foreground">{emp.email}</div>
                     </td>
                     <td className="py-3.5 px-3">
@@ -357,17 +404,15 @@ export default function EmployeesPage() {
                     </td>
                     <td className="py-3.5 px-3 text-right">
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="h-8 text-xs text-primary"
-                        onClick={() =>
-                          toast({
-                            title: 'Employee Details',
-                            description: `Key: ${emp.employee_code} | Email: ${emp.email} | Salary: ${formatCurrency(emp.monthly_net_salary)}`,
-                          })
-                        }
+                        className="h-7 text-xs text-primary border-primary/30 hover:bg-primary/10"
+                        onClick={() => {
+                          setSelectedEmployee(emp)
+                          setProfileModalOpen(true)
+                        }}
                       >
-                        Manage
+                        View Profile & Docs
                       </Button>
                     </td>
                   </tr>
@@ -377,6 +422,13 @@ export default function EmployeesPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Complete Employee Profile & Uploaded Documents Modal */}
+      <EmployeeProfileModal
+        isOpen={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        employee={selectedEmployee}
+      />
     </div>
   )
 }

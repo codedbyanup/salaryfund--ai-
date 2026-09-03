@@ -39,6 +39,17 @@ async def list_my_documents(current_user: CurrentUser, db: DBSession):
     return await service.list_for_employee(employee.id)
 
 
+@router.get(
+    "/employee/{employee_id}",
+    response_model=list[DocumentResponse],
+    dependencies=[Depends(require_roles("EMPLOYER_ADMIN", "PLATFORM_ADMIN", "SUPPORT", "EMPLOYEE"))],
+)
+async def list_employee_documents(employee_id: uuid.UUID, db: DBSession):
+    """Allows HR, Employer Admin, and Admins to inspect all documents uploaded by an employee."""
+    service = DocumentService(db)
+    return await service.list_for_employee(employee_id)
+
+
 @router.post(
     "/{document_id}/verify",
     response_model=DocumentResponse,

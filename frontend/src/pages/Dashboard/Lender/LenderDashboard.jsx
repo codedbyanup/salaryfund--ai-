@@ -6,38 +6,34 @@ import DistributionBarChart from '@/components/charts/DistributionBarChart'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { useLenderSummary, useRiskDistribution } from '@/hooks/useLenderData'
 import { formatCurrency, formatPercent } from '@/utils/format'
-import { lenderSummary as defaultLenderSummary, riskDistribution as defaultRisk } from '@/utils/mockData'
 
 export default function LenderDashboard() {
   const { data: summary, isLoading } = useLenderSummary()
   const { data: risk, isLoading: riskLoading } = useRiskDistribution()
 
-  const safeSummary = summary || defaultLenderSummary
-  const safeRisk = risk || defaultRisk
-
   return (
     <div>
-      <PageHeader title={safeSummary?.lenderName || 'NBFC Lender Overview'} description="Portfolio performance and risk exposure." />
+      <PageHeader title={summary?.lenderName || 'SalaryFund Capital (Accredited Lender Partner)'} description="Portfolio performance, loan applications, and risk exposure." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {isLoading && !summary ? (
+        {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)
         ) : (
           <>
-            <StatCard label="Portfolio value" value={formatCurrency(safeSummary?.portfolioValue ?? 12500000)} icon={Landmark} accent="primary" />
-            <StatCard label="Active loans" value={safeSummary?.activeLoans ?? 384} icon={Wallet} accent="accent" />
-            <StatCard label="Avg. interest rate" value={formatPercent(safeSummary?.avgInterestRate ?? 0.125)} icon={Percent} accent="success" />
-            <StatCard label="NPA ratio" value={formatPercent(safeSummary?.npaRatio ?? 0.008)} icon={ShieldAlert} accent="warning" trend={-0.4} trendLabel="vs last quarter" />
+            <StatCard label="Disbursed capital" value={formatCurrency(summary?.disbursedAmount ?? 0)} icon={Landmark} accent="primary" />
+            <StatCard label="Active loans" value={summary?.activeLoansCount ?? 0} icon={Wallet} accent="accent" />
+            <StatCard label="Avg. interest rate" value={formatPercent((summary?.averageInterestRate ?? 12.5) / 100)} icon={Percent} accent="success" />
+            <StatCard label="NPA ratio" value={formatPercent(summary?.npaRate ?? 0.005)} icon={ShieldAlert} accent="warning" />
           </>
         )}
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          {riskLoading && !risk ? (
+          {riskLoading ? (
             <ChartSkeleton />
           ) : (
-            <DistributionBarChart title="Risk distribution" description="Active loans by risk tier" data={safeRisk} dataKey="count" xKey="risk" />
+            <DistributionBarChart title="Risk distribution" description="Active loans by risk tier" data={risk || []} dataKey="value" xKey="name" />
           )}
         </div>
 
@@ -47,8 +43,8 @@ export default function LenderDashboard() {
             <CardDescription>Trailing 90 days</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="font-display text-4xl font-semibold text-success">{formatPercent(safeSummary?.defaultRate ?? 0.008)}</p>
-            <p className="mt-2 text-sm text-muted-foreground">Well within your configured threshold of 3.0%</p>
+            <p className="font-display text-4xl font-semibold text-success">{formatPercent(summary?.npaRate ?? 0.005)}</p>
+            <p className="mt-2 text-sm text-muted-foreground">Well within configured threshold of 3.0%</p>
           </CardContent>
         </Card>
       </div>

@@ -19,6 +19,8 @@ function PieTooltip({ active, payload }) {
 }
 
 export default function SplitPieChart({ title, description, data, height = 260 }) {
+  const chartData = Array.isArray(data) ? data : []
+
   return (
     <Card>
       <CardHeader>
@@ -28,8 +30,8 @@ export default function SplitPieChart({ title, description, data, height = 260 }
       <CardContent>
         <ResponsiveContainer width="100%" height={height}>
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3}>
-              {data.map((_, i) => (
+            <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={3}>
+              {chartData.map((_, i) => (
                 <Cell key={i} fill={PALETTE[i % PALETTE.length]} stroke="transparent" />
               ))}
             </Pie>
@@ -45,4 +47,5 @@ export default function SplitPieChart({ title, description, data, height = 260 }
     </Card>
   )
 }
+
 

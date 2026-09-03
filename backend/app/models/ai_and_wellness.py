@@ -6,8 +6,8 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, func, JSON as JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -26,7 +26,7 @@ class CareerCreditScore(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     performance_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     repayment_behavior_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
     band: Mapped[str] = mapped_column(String(16), nullable=False)  # EXCELLENT/GOOD/FAIR/POOR
-    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     feature_breakdown: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
 
@@ -42,7 +42,7 @@ class FinancialWellnessRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     wellness_score: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)  # 0-100
     wellness_band: Mapped[str] = mapped_column(String(16), nullable=False)
     recommendations: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class PredictionType(str, enum.Enum):

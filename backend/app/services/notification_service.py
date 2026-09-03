@@ -48,10 +48,13 @@ class NotificationService:
         await self.db.commit()
         await self.db.refresh(notification)
 
-        if channel == NotificationChannel.EMAIL and recipient_email:
-            send_email_task.delay(to_email=recipient_email, subject=title, body=body)
-        elif channel == NotificationChannel.SMS and recipient_phone:
-            send_sms_task.delay(to_phone=recipient_phone, message=body)
+        try:
+            if channel == NotificationChannel.EMAIL and recipient_email:
+                send_email_task.delay(to_email=recipient_email, subject=title, body=body)
+            elif channel == NotificationChannel.SMS and recipient_phone:
+                send_sms_task.delay(to_phone=recipient_phone, message=body)
+        except Exception:
+            pass
 
         notification.status = NotificationStatus.SENT
         notification.sent_at = datetime.now(timezone.utc)

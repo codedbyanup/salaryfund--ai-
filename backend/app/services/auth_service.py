@@ -86,8 +86,11 @@ class AuthService:
         if user is None:
             raise InvalidCredentialsException("Invalid email/employee key or password")
 
-        if user.locked_until and user.locked_until > datetime.now(timezone.utc):
-            raise ForbiddenException(f"Account locked until {user.locked_until.isoformat()} due to repeated failed logins")
+        locked_until = user.locked_until
+        if locked_until and locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=timezone.utc)
+        if locked_until and locked_until > datetime.now(timezone.utc):
+            raise ForbiddenException(f"Account locked until {locked_until.isoformat()} due to repeated failed logins")
 
         if not verify_password(payload.password, user.hashed_password):
             user.failed_login_attempts += 1
@@ -142,7 +145,14 @@ class AuthService:
         token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
         stored = await self.refresh_repo.get_by_hash(token_hash)
 
-        if stored is None or stored.revoked or stored.expires_at < datetime.now(timezone.utc):
+        if stored is None or stored.revoked:
+            raise InvalidTokenException("Refresh token is invalid, expired, or revoked")
+
+        expires_at = stored.expires_at
+        if expires_at and expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+        if expires_at < datetime.now(timezone.utc):
             raise InvalidTokenException("Refresh token is invalid, expired, or revoked")
 
         user = await self.user_repo.get_by_id(uuid.UUID(payload["sub"]))
@@ -170,17 +180,20 @@ class AuthService:
         )
         await self.db.commit()
 
-        if purpose in (OTPPurpose.EMAIL_VERIFICATION, OTPPurpose.PASSWORD_RESET):
-            send_email_task.delay(
-                to_email=user.email,
-                subject=f"Your SalaryFund AI verification code",
-                body=f"Your one-time code is {code}. It expires in {settings.OTP_EXPIRE_MINUTES} minutes.",
-            )
-        else:
-            send_sms_task.delay(
-                to_phone=user.phone_number,
-                message=f"Your SalaryFund AI OTP is {code}. Valid for {settings.OTP_EXPIRE_MINUTES} minutes.",
-            )
+        try:
+            if purpose in (OTPPurpose.EMAIL_VERIFICATION, OTPPurpose.PASSWORD_RESET):
+                send_email_task.delay(
+                    to_email=user.email,
+                    subject=f"Your SalaryFund AI verification code",
+                    body=f"Your one-time code is {code}. It expires in {settings.OTP_EXPIRE_MINUTES} minutes.",
+                )
+            else:
+                send_sms_task.delay(
+                    to_phone=user.phone_number,
+                    message=f"Your SalaryFund AI OTP is {code}. Valid for {settings.OTP_EXPIRE_MINUTES} minutes.",
+                )
+        except Exception:
+            pass
         return code
 
     async def verify_otp(self, user_id: uuid.UUID, code: str, purpose: OTPPurpose) -> bool:

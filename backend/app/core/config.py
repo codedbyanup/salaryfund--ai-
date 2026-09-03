@@ -66,16 +66,22 @@ class Settings(BaseSettings):
     SMS_PROVIDER_API_KEY: str = ""
     SMS_PROVIDER_SENDER_ID: str = "SALFND"
 
-    # --- AI ---
+    # --- AI & LLM Insights ---
     MODEL_ARTIFACT_DIR: str = "/data/ai_models"
     ELIGIBILITY_MODEL_VERSION: str = "v1"
     FRAUD_MODEL_VERSION: str = "v1"
+    GEMINI_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
 
-    # --- Credit Bureau Integration ---
-    CREDIT_BUREAU_API_KEY: str = "CIBIL-OFFICIAL-KEY-9982"
+    # --- Credit Bureau & Payout Integrations ---
+    CREDIT_BUREAU_API_KEY: str = ""
+    CREDIT_BUREAU_API_URL: str = ""
+    PAYOUT_PROVIDER_API_KEY: str = ""
+    PAYOUT_PROVIDER_API_URL: str = ""
 
     # --- Encryption for PII at rest ---
     FIELD_ENCRYPTION_KEY: str = Field(..., description="Fernet key for encrypting PII columns")
+
 
 
 @lru_cache

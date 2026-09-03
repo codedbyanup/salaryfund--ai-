@@ -20,6 +20,8 @@ function BarTooltip({ active, payload, label }) {
 }
 
 export default function DistributionBarChart({ title, description, data, dataKey, xKey, height = 280 }) {
+  const chartData = Array.isArray(data) ? data : []
+
   return (
     <Card>
       <CardHeader>
@@ -28,13 +30,13 @@ export default function DistributionBarChart({ title, description, data, dataKey
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={height}>
-          <BarChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+          <BarChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
             <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} width={40} />
             <Tooltip content={<BarTooltip />} />
             <Bar dataKey={dataKey} radius={[8, 8, 0, 0]}>
-              {data.map((_, i) => (
+              {chartData.map((_, i) => (
                 <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
               ))}
             </Bar>
@@ -44,4 +46,5 @@ export default function DistributionBarChart({ title, description, data, dataKey
     </Card>
   )
 }
+
 

@@ -57,6 +57,10 @@ class EmployeeRepository(BaseRepository[Employee]):
         )
         return result.scalars().all()
 
+    async def list_all_employees(self, offset: int = 0, limit: int = 100):
+        result = await self.db.execute(select(Employee).offset(offset).limit(limit))
+        return result.scalars().all()
+
     async def count_by_pan_hash(self, pan_encrypted_candidates: list[str]) -> int:
         """Used by fraud detection to spot duplicate-PAN across different employee records."""
         if not pan_encrypted_candidates:

@@ -11,9 +11,12 @@ class DocumentResponse(BaseModel):
     id: uuid.UUID
     employee_id: uuid.UUID
     document_type: DocumentType
+    file_path: str | None = None
+    mime_type: str | None = None
+    size_bytes: int | None = None
     status: DocumentStatus
-    ocr_confidence: float | None
-    forgery_score: float | None
+    ocr_confidence: float | None = None
+    forgery_score: float | None = None
     created_at: datetime
 
 
